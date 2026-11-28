@@ -2,6 +2,11 @@
 
 Compares traditional CPU decompression (`SSD -> DMA -> RAM -> CPU -> PCIe -> GPU VRAM`) against modern GPU-accelerated DirectStorage (`SSD -> Direct DMA -> GPU VRAM -> GPU Shaders`).
 
+## GitHub Access & Live Links
+
+- **Live Website (GitHub Pages):** https://aniket02829.github.io/dma-pipeline-sim/
+- **GitHub Repository:** https://github.com/aniket02829/dma-pipeline-sim
+
 ## Quick Open (Double-Click Any Deliverable)
 
 - `DMA_Pipeline_Website.html` - Interactive 3-tab simulator (Simulator, How It Works & Test, Benchmarks & Viva Notes) with Light/Dark theme toggle
