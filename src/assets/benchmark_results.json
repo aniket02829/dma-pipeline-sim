@@ -1,0 +1,274 @@
+{
+  "specs": {
+    "nvme_gbps": 7.0,
+    "pcie_gbps": 32.0,
+    "cpu_1c_mbps": 420.0,
+    "cpu_4c_mbps": 1600.0,
+    "gpu_gbps": 10.0,
+    "compression_ratio": 3.3,
+    "dma_meta_ms": 0.5,
+    "chunk_bytes": 65536
+  },
+  "live_prototype": {
+    "asset_size_mb": 8,
+    "raw_bytes": 8388608,
+    "compressed_bytes": 3085257,
+    "actual_compression_ratio": 2.72,
+    "block_size_kb": 64,
+    "total_blocks": 128,
+    "total_descriptors": 128,
+    "original_sha256": "8600e404c7820fa074f261c4f15de3b09d119469473176cd3adc0deb2b871d37",
+    "traditional_vram_sha256": "8600e404c7820fa074f261c4f15de3b09d119469473176cd3adc0deb2b871d37",
+    "modern_vram_sha256": "8600e404c7820fa074f261c4f15de3b09d119469473176cd3adc0deb2b871d37",
+    "bit_exact_verified": true,
+    "dram_trad_mb": 21.88,
+    "dram_mod_kb": 8.0,
+    "sample_trad_descriptor": {
+      "index": 0,
+      "src_lba": "NVMe:LBA+0000",
+      "dst_addr": "RAM:0x10000000",
+      "length_bytes": 1764,
+      "bus_path": "NVMe -> PCIe -> DRAM"
+    },
+    "sample_mod_descriptor": {
+      "index": 0,
+      "src_lba": "NVMe:LBA+0000",
+      "dst_addr": "GPU_BAR1:0x80000000",
+      "length_bytes": 1764,
+      "bus_path": "NVMe -> PCIe P2P -> GPU VRAM"
+    }
+  },
+  "benchmarks": [
+    {
+      "size_mb": 16,
+      "label": "16 MB",
+      "trad_1c": {
+        "total_ms": 41.2,
+        "dma_ms": 0.73,
+        "decomp_ms": 39.95,
+        "pcie_ms": 0.52,
+        "throughput_gbps": 0.407,
+        "cpu_pct": 100.0,
+        "dram_traffic_mb": 41.7
+      },
+      "trad_4c": {
+        "total_ms": 11.74,
+        "dma_ms": 0.73,
+        "decomp_ms": 10.49,
+        "pcie_ms": 0.52,
+        "throughput_gbps": 1.43,
+        "cpu_pct": 90.0,
+        "dram_traffic_mb": 41.7
+      },
+      "modern_gpu": {
+        "total_ms": 2.9,
+        "dma_ms": 0.73,
+        "decomp_ms": 1.68,
+        "meta_ms": 0.5,
+        "throughput_gbps": 5.777,
+        "cpu_pct": 5.0,
+        "dram_traffic_mb": 0.016,
+        "speedup_vs_1c": 14.21,
+        "speedup_vs_4c": 4.05
+      }
+    },
+    {
+      "size_mb": 32,
+      "label": "32 MB",
+      "trad_1c": {
+        "total_ms": 82.39,
+        "dma_ms": 1.45,
+        "decomp_ms": 79.89,
+        "pcie_ms": 1.05,
+        "throughput_gbps": 0.407,
+        "cpu_pct": 100.0,
+        "dram_traffic_mb": 83.4
+      },
+      "trad_4c": {
+        "total_ms": 23.47,
+        "dma_ms": 1.45,
+        "decomp_ms": 20.97,
+        "pcie_ms": 1.05,
+        "throughput_gbps": 1.43,
+        "cpu_pct": 90.0,
+        "dram_traffic_mb": 83.4
+      },
+      "modern_gpu": {
+        "total_ms": 5.31,
+        "dma_ms": 1.45,
+        "decomp_ms": 3.36,
+        "meta_ms": 0.5,
+        "throughput_gbps": 6.321,
+        "cpu_pct": 5.0,
+        "dram_traffic_mb": 0.031,
+        "speedup_vs_1c": 15.52,
+        "speedup_vs_4c": 4.42
+      }
+    },
+    {
+      "size_mb": 64,
+      "label": "64 MB",
+      "trad_1c": {
+        "total_ms": 164.79,
+        "dma_ms": 2.91,
+        "decomp_ms": 159.78,
+        "pcie_ms": 2.1,
+        "throughput_gbps": 0.407,
+        "cpu_pct": 100.0,
+        "dram_traffic_mb": 166.8
+      },
+      "trad_4c": {
+        "total_ms": 46.95,
+        "dma_ms": 2.91,
+        "decomp_ms": 41.94,
+        "pcie_ms": 2.1,
+        "throughput_gbps": 1.43,
+        "cpu_pct": 90.0,
+        "dram_traffic_mb": 166.8
+      },
+      "modern_gpu": {
+        "total_ms": 10.12,
+        "dma_ms": 2.91,
+        "decomp_ms": 6.71,
+        "meta_ms": 0.5,
+        "throughput_gbps": 6.634,
+        "cpu_pct": 5.0,
+        "dram_traffic_mb": 0.062,
+        "speedup_vs_1c": 16.28,
+        "speedup_vs_4c": 4.64
+      }
+    },
+    {
+      "size_mb": 128,
+      "label": "128 MB",
+      "trad_1c": {
+        "total_ms": 329.57,
+        "dma_ms": 5.81,
+        "decomp_ms": 319.57,
+        "pcie_ms": 4.19,
+        "throughput_gbps": 0.407,
+        "cpu_pct": 100.0,
+        "dram_traffic_mb": 333.6
+      },
+      "trad_4c": {
+        "total_ms": 93.89,
+        "dma_ms": 5.81,
+        "decomp_ms": 83.89,
+        "pcie_ms": 4.19,
+        "throughput_gbps": 1.43,
+        "cpu_pct": 90.0,
+        "dram_traffic_mb": 333.6
+      },
+      "modern_gpu": {
+        "total_ms": 19.73,
+        "dma_ms": 5.81,
+        "decomp_ms": 13.42,
+        "meta_ms": 0.5,
+        "throughput_gbps": 6.802,
+        "cpu_pct": 5.0,
+        "dram_traffic_mb": 0.125,
+        "speedup_vs_1c": 16.7,
+        "speedup_vs_4c": 4.76
+      }
+    },
+    {
+      "size_mb": 256,
+      "label": "256 MB",
+      "trad_1c": {
+        "total_ms": 659.14,
+        "dma_ms": 11.62,
+        "decomp_ms": 639.13,
+        "pcie_ms": 8.39,
+        "throughput_gbps": 0.407,
+        "cpu_pct": 100.0,
+        "dram_traffic_mb": 667.2
+      },
+      "trad_4c": {
+        "total_ms": 187.78,
+        "dma_ms": 11.62,
+        "decomp_ms": 167.77,
+        "pcie_ms": 8.39,
+        "throughput_gbps": 1.43,
+        "cpu_pct": 90.0,
+        "dram_traffic_mb": 667.2
+      },
+      "modern_gpu": {
+        "total_ms": 38.96,
+        "dma_ms": 11.62,
+        "decomp_ms": 26.84,
+        "meta_ms": 0.5,
+        "throughput_gbps": 6.889,
+        "cpu_pct": 5.0,
+        "dram_traffic_mb": 0.25,
+        "speedup_vs_1c": 16.92,
+        "speedup_vs_4c": 4.82
+      }
+    },
+    {
+      "size_mb": 512,
+      "label": "512 MB",
+      "trad_1c": {
+        "total_ms": 1318.28,
+        "dma_ms": 23.24,
+        "decomp_ms": 1278.26,
+        "pcie_ms": 16.78,
+        "throughput_gbps": 0.407,
+        "cpu_pct": 100.0,
+        "dram_traffic_mb": 1334.3
+      },
+      "trad_4c": {
+        "total_ms": 375.56,
+        "dma_ms": 23.24,
+        "decomp_ms": 335.54,
+        "pcie_ms": 16.78,
+        "throughput_gbps": 1.43,
+        "cpu_pct": 90.0,
+        "dram_traffic_mb": 1334.3
+      },
+      "modern_gpu": {
+        "total_ms": 77.43,
+        "dma_ms": 23.24,
+        "decomp_ms": 53.69,
+        "meta_ms": 0.5,
+        "throughput_gbps": 6.934,
+        "cpu_pct": 5.0,
+        "dram_traffic_mb": 0.5,
+        "speedup_vs_1c": 17.03,
+        "speedup_vs_4c": 4.85
+      }
+    },
+    {
+      "size_mb": 1024,
+      "label": "1024 MB (1 GB)",
+      "trad_1c": {
+        "total_ms": 2636.56,
+        "dma_ms": 46.48,
+        "decomp_ms": 2556.53,
+        "pcie_ms": 33.55,
+        "throughput_gbps": 0.407,
+        "cpu_pct": 100.0,
+        "dram_traffic_mb": 2668.6
+      },
+      "trad_4c": {
+        "total_ms": 751.13,
+        "dma_ms": 46.48,
+        "decomp_ms": 671.09,
+        "pcie_ms": 33.55,
+        "throughput_gbps": 1.43,
+        "cpu_pct": 90.0,
+        "dram_traffic_mb": 2668.6
+      },
+      "modern_gpu": {
+        "total_ms": 154.36,
+        "dma_ms": 46.48,
+        "decomp_ms": 107.37,
+        "meta_ms": 0.5,
+        "throughput_gbps": 6.956,
+        "cpu_pct": 5.0,
+        "dram_traffic_mb": 1.0,
+        "speedup_vs_1c": 17.08,
+        "speedup_vs_4c": 4.87
+      }
+    }
+  ]
+}
