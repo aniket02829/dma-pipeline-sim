@@ -138,6 +138,7 @@
       <button type="button" class="nav-tab active" onclick="switchTab('sim', this)">Simulator</button>
       <button type="button" class="nav-tab" onclick="switchTab('coa', this)">How It Works &amp; Test</button>
       <button type="button" class="nav-tab" onclick="switchTab('bench', this)">Benchmarks &amp; Viva Notes</button>
+      <button type="button" class="nav-tab" onclick="switchTab('github', this)">GitHub Access</button>
     </nav>
     <button type="button" class="btn ghost" onclick="toggleTheme()" id="themeBtn">Dark Mode</button>
   </div>
@@ -371,9 +372,57 @@ DirectStorage (GPU @ 10 GB/s):
       </div>
     </div>
   </section>
+
+  <!-- TAB 4: GITHUB ACCESS & PROJECT LINKS -->
+  <section id="tab-github" class="tab-view">
+    <div class="two-col">
+      <div class="panel-card">
+        <h2 style="color:var(--modern)">Live Hosted Website (GitHub Pages)</h2>
+        <p class="desc">Open this interactive simulator from any phone, laptop, or classroom browser without installing anything.</p>
+        <pre class="code-box" style="margin-bottom:12px">https://aniket02829.github.io/dma-pipeline-sim/</pre>
+        <div class="btn-group">
+          <a class="btn" href="https://aniket02829.github.io/dma-pipeline-sim/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:inline-block">Open Live Website</a>
+          <button type="button" class="btn ghost" onclick="copyLink('https://aniket02829.github.io/dma-pipeline-sim/', this)">Copy Website URL</button>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <h2 style="color:var(--accent)">GitHub Source Repository</h2>
+        <p class="desc">Browse the source code, Python prototype, generated charts, and build scripts directly on GitHub.</p>
+        <pre class="code-box" style="margin-bottom:12px">https://github.com/aniket02829/dma-pipeline-sim</pre>
+        <div class="btn-group">
+          <a class="btn" href="https://github.com/aniket02829/dma-pipeline-sim" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:inline-block">Open GitHub Repo</a>
+          <button type="button" class="btn ghost" onclick="copyLink('https://github.com/aniket02829/dma-pipeline-sim', this)">Copy Repo URL</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <h2>What Is Available in the Repository</h2>
+      <p class="desc">Every interactive tab, formula, chart, and verification test is public under <code>aniket02829/dma-pipeline-sim</code>.</p>
+      <div class="card-grid" style="margin-top:10px">
+        <div class="info-card">
+          <h3>index.html</h3>
+          <p>Root web entrypoint served by GitHub Pages so the live URL loads the simulator directly.</p>
+        </div>
+        <div class="info-card">
+          <h3>src/simulation.py</h3>
+          <p>Runs the real 8 MB zlib test (128 x 64 KB blocks, SHA-256 check) and exports benchmark charts and JSON.</p>
+        </div>
+        <div class="info-card">
+          <h3>src/assets/</h3>
+          <p>Contains <code>architecture.png</code>, <code>benchmark_results.png</code>, and verified metrics in <code>benchmark_results.json</code>.</p>
+        </div>
+        <div class="info-card">
+          <h3>src/generators/</h3>
+          <p>Includes <code>generate_ppt.py</code> and <code>generate_report.py</code> to rebuild the slides and Word report.</p>
+        </div>
+      </div>
+    </div>
+  </section>
 </main>
 <footer style="text-align:center;padding:0 20px 24px;font-size:.75rem;color:var(--sub)">
-  COA Mini Project | Python Prototype: <code>src/simulation.py</code> | Hardware Timing Model: NVMe Gen4 (7 GB/s) + PCIe 4.0 (32 GB/s)
+  COA Mini Project | Python Prototype: <code>src/simulation.py</code> | GitHub: <a href="https://github.com/aniket02829/dma-pipeline-sim" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">aniket02829/dma-pipeline-sim</a>
 </footer>
 
 <script>
@@ -799,6 +848,31 @@ window.addEventListener('resize', () => {
   const w = document.getElementById('pipeCanvas').getBoundingClientRect().width;
   if (Math.abs(w - lastCanvasW) > 2) startSimulation();
 });
+
+function copyLink(url, btn) {
+  const markCopied = () => {
+    const prev = btn.textContent;
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.textContent = prev; }, 1500);
+  };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(url).then(markCopied).catch(() => fallbackCopy(url, markCopied));
+  } else {
+    fallbackCopy(url, markCopied);
+  }
+}
+
+function fallbackCopy(text, done) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); } catch (e) {}
+  document.body.removeChild(ta);
+  done();
+}
 </script>
 </body>
 </html>
