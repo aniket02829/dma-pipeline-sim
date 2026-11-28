@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DMA Pipeline Simulator (COA Mini Project)</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --bg:#F8FAFC;--panel:#FFFFFF;--panel2:#F1F5F9;--border:#CBD5E1;
+    --trad:#DC2626;--tradmc:#D97706;--modern:#059669;--accent:#2563EB;
+    --cyan:#0891B2;--purple:#7C3AED;--text:#0F172A;--sub:#475569;
+    --code-bg:#0F172A;--code-fg:#E2E8F0;--canvas-bg:#FFFFFF;--box-text:#0F172A;
+    --box-sub:#475569;--track:#E2E8F0;
+  }
+  body.dark{
+    --bg:#0B0F17;--panel:#131924;--panel2:#18202E;--border:#263042;
+    --trad:#EF4444;--tradmc:#F59E0B;--modern:#10B981;--accent:#3B82F6;
+    --cyan:#06B6D4;--purple:#8B5CF6;--text:#F1F5F9;--sub:#94A3B8;
+    --code-bg:#0B0F17;--code-fg:#A5F3FC;--canvas-bg:#0B0F17;--box-text:#F1F5F9;
+    --box-sub:#94A3B8;--track:#18202E;
+  }
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;line-height:1.5;min-height:100vh}
+
+  header{background:var(--panel);border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:38px;height:38px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--cyan));display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.95rem;color:#fff}
+  .brand h1{font-size:1.15rem;font-weight:700}
+  .brand h1 span{color:var(--cyan)}
+  .brand p{color:var(--sub);font-size:.78rem}
+
+  nav.tabs{display:flex;gap:6px;background:var(--bg);padding:4px;border-radius:10px;border:1px solid var(--border)}
+  .nav-tab{background:transparent;border:none;color:var(--sub);padding:7px 15px;border-radius:7px;font-size:.82rem;font-weight:600;cursor:pointer;transition:.15s}
+  .nav-tab:hover{color:var(--text)}
+  .nav-tab.active{background:var(--panel);color:var(--accent);box-shadow:0 1px 3px rgba(15,23,42,.1)}
+  body.dark .nav-tab.active{background:var(--panel2);color:var(--cyan);box-shadow:inset 0 0 0 1px rgba(6,182,212,.35)}
+
+  main{max-width:1200px;margin:0 auto;padding:20px 20px 36px}
+  .tab-view{display:none}
+  .tab-view.active{display:block}
+
+  .panel-card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px}
+  .panel-card h2{font-size:.96rem;font-weight:700;margin-bottom:6px}
+  .panel-card p.desc{font-size:.8rem;color:var(--sub);margin-bottom:12px}
+  .sim-panel{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:20px}
+
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center}
+  .presets span{font-size:.76rem;color:var(--sub);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-right:4px}
+  .preset-btn{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:5px 11px;border-radius:7px;font-size:.77rem;font-weight:600;cursor:pointer;transition:.15s}
+  .preset-btn:hover,.preset-btn.active{border-color:var(--cyan);color:var(--cyan);background:rgba(6,182,212,.1)}
+
+  .controls-row{display:grid;grid-template-columns:1.3fr 1fr 1fr 1.1fr 1fr auto;gap:12px;margin-bottom:16px;align-items:end}
+  .ctrl label{display:block;font-size:.74rem;color:var(--sub);font-weight:600;margin-bottom:4px}
+  .ctrl select,.ctrl input[type=range]{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:7px 9px;font-size:.8rem}
+  .ctrl select{cursor:pointer}
+  .ctrl select:focus-visible,.preset-btn:focus-visible,.nav-tab:focus-visible,.btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .ctrl input[type=range]{padding:0;height:6px;margin:9px 0 5px;accent-color:var(--cyan)}
+  .range-val{color:var(--cyan);font-weight:700}
+
+  .btn-group{display:flex;gap:8px}
+  .btn{background:linear-gradient(135deg,var(--accent),var(--cyan));border:none;color:#fff;padding:8px 16px;border-radius:8px;font-size:.82rem;font-weight:700;cursor:pointer;white-space:nowrap}
+  .btn:hover{filter:brightness(1.08)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btn.ghost{background:var(--panel2);border:1px solid var(--border);color:var(--text)}
+  .btn.ghost:hover{border-color:var(--cyan);color:var(--cyan)}
+
+  .canvas-card{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:16px}
+  .canvas-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px}
+  .canvas-top .lbl{font-size:.82rem;font-weight:700}
+  .telemetry{display:flex;gap:16px;font-size:.78rem;flex-wrap:wrap;color:var(--sub)}
+  .telemetry strong{font-weight:800}
+  canvas#pipeCanvas{width:100%;height:325px;display:block}
+
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+  .summary-row{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;align-items:stretch}
+  .card-box{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:16px}
+  .pipe-block{margin-bottom:12px}
+  .pipe-block:last-child{margin-bottom:0}
+  .pipe-hdr{display:flex;justify-content:space-between;font-size:.82rem;font-weight:700;margin-bottom:6px}
+  .stage{display:flex;align-items:center;gap:10px;margin-bottom:5px;font-size:.75rem}
+  .stage .sname{width:132px;color:var(--sub);flex-shrink:0}
+  .bar-track{flex:1;height:14px;background:var(--panel);border-radius:5px;overflow:hidden;border:1px solid var(--border)}
+  .bar-fill{height:100%;border-radius:4px;transition:width .55s cubic-bezier(.4,0,.2,1)}
+  .stage .sval{width:64px;text-align:right;font-weight:700;color:var(--text);flex-shrink:0;font-variant-numeric:tabular-nums}
+
+  .speedup-wrap{display:flex;flex-direction:column;justify-content:space-between;height:100%}
+  .speedup-top{display:flex;align-items:baseline;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+  .speedup-top .big{font-size:2.4rem;font-weight:900;color:var(--modern);line-height:1}
+  .speedup-top .sub{font-size:.82rem;color:var(--sub)}
+  .kpi-row{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+  .kpi{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px}
+  .kpi .v{font-size:1.05rem;font-weight:800;color:var(--cyan)}
+  .kpi .k{font-size:.7rem;color:var(--sub);margin-top:2px}
+
+  .analogy-box{background:rgba(6,182,212,.08);border:1px solid rgba(6,182,212,.35);border-radius:12px;padding:14px 18px;margin-bottom:16px}
+  .analogy-box h2{font-size:.92rem;font-weight:700;color:var(--cyan);margin-bottom:4px}
+  .analogy-box p{font-size:.82rem}
+
+  pre.code-box{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:12px;font-family:Consolas,'Courier New',monospace;font-size:.76rem;color:var(--code-fg);overflow-x:auto;line-height:1.55}
+  .sub-tabs{display:flex;gap:6px;margin-bottom:10px}
+  .sub-tab{background:var(--bg);border:1px solid var(--border);color:var(--sub);padding:5px 11px;border-radius:7px;font-size:.76rem;font-weight:600;cursor:pointer}
+  .sub-tab.active{border-color:var(--accent);color:var(--text);background:rgba(59,130,246,.14)}
+
+  .card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+  .qa-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .info-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:15px}
+  .info-card.dark{background:var(--bg)}
+  .info-card h3{font-size:.88rem;font-weight:700;margin-bottom:4px;color:var(--cyan)}
+  .info-card p{font-size:.78rem;color:var(--sub)}
+
+  .table-wrap{background:var(--panel);border:1px solid var(--border);border-radius:12px;overflow-x:auto;margin-bottom:16px}
+  table{width:100%;border-collapse:collapse;font-size:.82rem}
+  th{padding:11px 14px;text-align:left;color:var(--sub);font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border);background:var(--panel2)}
+  td{padding:10px 14px;border-bottom:1px solid var(--border)}
+  tr:last-child td{border-bottom:none}
+  .chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.72rem;font-weight:700}
+  .chip.fast{background:rgba(16,185,129,.15);color:var(--modern)}
+  .chip.slow{background:rgba(239,68,68,.15);color:var(--trad)}
+  .chip.warn{background:rgba(245,158,11,.15);color:var(--tradmc)}
+
+  @media(max-width:980px){.controls-row{grid-template-columns:1fr 1fr}.summary-row,.two-col{grid-template-columns:1fr}}
+  @media(max-width:760px){.qa-grid{grid-template-columns:1fr}}
+  @media(max-width:600px){.controls-row{grid-template-columns:1fr}header{padding:12px 16px}main{padding:14px}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">DMA</div>
+    <div>
+      <h1>GPU-Accelerated <span>DMA Pipeline</span></h1>
+      <p>COA Mini Project: Traditional CPU vs DirectStorage GPU Decompression</p>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <nav class="tabs">
+      <button type="button" class="nav-tab active" onclick="switchTab('sim', this)">Simulator</button>
+      <button type="button" class="nav-tab" onclick="switchTab('coa', this)">How It Works &amp; Test</button>
+      <button type="button" class="nav-tab" onclick="switchTab('bench', this)">Benchmarks &amp; Viva Notes</button>
+    </nav>
+    <button type="button" class="btn ghost" onclick="toggleTheme()" id="themeBtn">Dark Mode</button>
+  </div>
+</header>
+
+<main>
+  <!-- TAB 1: SIMULATOR -->
+  <section id="tab-sim" class="tab-view active">
+    <div class="sim-panel">
+      <div class="presets">
+        <span>Presets:</span>
+        <button type="button" class="preset-btn" onclick="applyPreset(256, 3.3, 7.0, 420, 10.0, this)">256 MB Textures</button>
+        <button type="button" class="preset-btn active" onclick="applyPreset(512, 3.3, 7.0, 420, 10.0, this)">512 MB Game Zone</button>
+        <button type="button" class="preset-btn" onclick="applyPreset(1024, 3.3, 7.0, 1600, 10.0, this)">1 GB vs 4-Core CPU</button>
+        <button type="button" class="preset-btn" onclick="applyPreset(4096, 2.5, 7.0, 420, 20.0, this)">4 GB AI Model Shard</button>
+      </div>
+
+      <div class="controls-row">
+        <div class="ctrl">
+          <label for="sizeSlider">Asset Size: <span class="range-val" id="sizeVal">512 MB</span></label>
+          <input type="range" id="sizeSlider" min="16" max="4096" step="16" value="512"
+                 oninput="onSizeInput(this.value)" onchange="clearPresets();startSimulation()">
+        </div>
+        <div class="ctrl">
+          <label for="compRatio">Compression Ratio</label>
+          <select id="compRatio" onchange="clearPresets();startSimulation()">
+            <option value="2.0">2.0x (Audio / Weights)</option>
+            <option value="2.5">2.5x (Textures)</option>
+            <option value="3.3" selected>3.3x (Mixed Game)</option>
+            <option value="4.5">4.5x (Mesh / Code)</option>
+            <option value="6.0">6.0x (Oodle Kraken)</option>
+          </select>
+        </div>
+        <div class="ctrl">
+          <label for="nvmeSpeed">NVMe SSD Speed</label>
+          <select id="nvmeSpeed" onchange="clearPresets();startSimulation()">
+            <option value="3.5">3.5 GB/s (Gen3)</option>
+            <option value="7.0" selected>7.0 GB/s (Gen4)</option>
+            <option value="12.0">12.0 GB/s (Gen5)</option>
+          </select>
+        </div>
+        <div class="ctrl">
+          <label for="cpuMode">CPU Baseline</label>
+          <select id="cpuMode" onchange="clearPresets();startSimulation()">
+            <option value="420" selected>1-Core CPU (420 MB/s)</option>
+            <option value="1600">4-Core CPU (1.6 GB/s)</option>
+          </select>
+        </div>
+        <div class="ctrl">
+          <label for="gpuRate">GPU Decompress Speed</label>
+          <select id="gpuRate" onchange="clearPresets();startSimulation()">
+            <option value="5.0">5.0 GB/s (Entry GPU)</option>
+            <option value="10.0" selected>10.0 GB/s (RTX 3080)</option>
+            <option value="20.0">20.0 GB/s (RTX 4090 HW)</option>
+          </select>
+        </div>
+        <div class="btn-group">
+          <button type="button" class="btn" onclick="startSimulation()">Run Sim</button>
+          <button type="button" class="btn ghost" onclick="toggleSlowMo()" id="slowBtn" title="Cycle animation playback speed">Speed: 0.20x</button>
+        </div>
+      </div>
+
+      <div class="canvas-card">
+        <div class="canvas-top">
+          <div class="lbl">Live Dual-Pipeline Data Flow</div>
+          <div class="telemetry">
+            <span>Traditional: <strong id="telTradMs" style="color:var(--trad)">0.0 ms</strong> (<strong id="telTradFps" style="color:var(--trad)">120 FPS</strong>)</span>
+            <span>DirectStorage: <strong id="telModMs" style="color:var(--modern)">0.0 ms</strong> (<strong id="telModFps" style="color:var(--modern)">120 FPS</strong>)</span>
+          </div>
+        </div>
+        <canvas id="pipeCanvas"></canvas>
+      </div>
+
+      <div class="summary-row">
+        <div class="card-box">
+          <div class="pipe-block">
+            <div class="pipe-hdr">
+              <span style="color:var(--trad)" id="tradLabel">Traditional Pipeline (1-Core CPU)</span>
+              <span id="tradTime" style="color:var(--trad)">--</span>
+            </div>
+            <div id="tradBars"></div>
+          </div>
+          <div class="pipe-block">
+            <div class="pipe-hdr">
+              <span style="color:var(--modern)">Modern DirectStorage Pipeline (GPU Parallel)</span>
+              <span id="modTime" style="color:var(--modern)">--</span>
+            </div>
+            <div id="modBars"></div>
+          </div>
+        </div>
+
+        <div class="card-box">
+          <div class="speedup-wrap">
+            <div class="speedup-top">
+              <div class="big" id="speedupNum">--</div>
+              <div class="sub">faster asset loading with DirectStorage</div>
+            </div>
+            <div class="kpi-row">
+              <div class="kpi"><div class="v" id="tradTp" style="color:var(--trad)">--</div><div class="k">Traditional Speed</div></div>
+              <div class="kpi"><div class="v" id="modTp" style="color:var(--modern)">--</div><div class="k">DirectStorage Speed</div></div>
+              <div class="kpi"><div class="v" id="dramSaved" style="color:var(--purple)">--</div><div class="k">RAM Traffic Saved</div></div>
+              <div class="kpi"><div class="v" id="cpuFreed" style="color:var(--modern)">95%</div><div class="k">CPU Kept Free</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: HOW IT WORKS & LIVE TEST -->
+  <section id="tab-coa" class="tab-view">
+    <div class="analogy-box">
+      <h2>Simple Way to Explain It (Workshop Analogy)</h2>
+      <p>Think of loading zipped boxes of parts into a factory. <strong>DMA</strong> is the conveyor belt that drops boxes at the door so the manager (the <strong>CPU</strong>) does not carry them. In the old way, the manager still opens every box by hand before passing parts to the workers (the <strong>GPU</strong>), so the whole factory waits. With <strong>DirectStorage</strong>, the conveyor belt sends closed boxes straight to the GPU floor, where thousands of workers open all the boxes at once while the manager stays free.</p>
+    </div>
+
+    <div class="two-col">
+      <div class="panel-card">
+        <h2>Live Browser Compression Test (8 MB)</h2>
+        <p class="desc">Compresses and decompresses a real 8 MB test file in your browser and checks that every byte matches.</p>
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+          <button class="btn" onclick="runBrowserByteTest()" id="byteTestBtn">Run Live Byte Check</button>
+          <span id="byteTestStatus" style="font-size:.78rem;color:var(--sub)">Ready</span>
+        </div>
+        <pre class="code-box" id="byteTestOut">Click "Run Live Byte Check" to test real DEFLATE compression and checksum verification.</pre>
+      </div>
+
+      <div class="panel-card">
+        <h2>DMA Descriptor &amp; Bus Path Trace</h2>
+        <p class="desc">Compare what the OS writes into the NVMe and DMA controller for the size selected in Simulator.</p>
+        <div class="sub-tabs">
+          <button class="sub-tab active" onclick="showDescTab('trad', this)">Traditional DMA (NVMe -> RAM)</button>
+          <button class="sub-tab" onclick="showDescTab('modern', this)">DirectStorage (NVMe -> GPU)</button>
+        </div>
+        <pre class="code-box" id="descInspector"></pre>
+      </div>
+    </div>
+
+    <div class="card-grid" style="margin-bottom:16px">
+      <div class="info-card">
+        <h3>1. Direct Memory Access (DMA)</h3>
+        <p>CPU writes source address, destination address, and byte count to the DMA controller once. Hardware copies data over PCIe without CPU copy loops.</p>
+      </div>
+      <div class="info-card">
+        <h3>2. Why RAM Gets Hit 4 Times</h3>
+        <p>Traditional loading writes compressed data to RAM, CPU reads it, CPU writes raw data back to RAM, and PCIe reads raw data again for the GPU.</p>
+      </div>
+      <div class="info-card">
+        <h3>3. Why the CPU Spikes</h3>
+        <p>One CPU core decompresses around 420 MB/s. Using 4 CPU cores (~1.6 GB/s) still maxes out the CPU at 90%+, causing game frame drops.</p>
+      </div>
+      <div class="info-card">
+        <h3>4. How GPU Decompression Works</h3>
+        <p>Files are split into 64 KB blocks (GDeflate). DirectStorage sends them straight to GPU VRAM where thousands of GPU cores decode them together.</p>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <h2>Quick Viva Q&amp;A (Common Questions)</h2>
+      <div class="qa-grid" style="margin-top:10px">
+        <div class="info-card dark">
+          <h3>Q1: Why doesn't normal DMA already solve this?</h3>
+          <p>Normal DMA only skips the CPU during the SSD-to-RAM copy. Because the file is compressed, the CPU still wakes up, reads it from RAM, decompresses it, and sends it to the GPU.</p>
+        </div>
+        <div class="info-card dark">
+          <h3>Q2: Why not just use all CPU cores?</h3>
+          <p>Even 4 CPU cores (~1.6 GB/s) are much slower than GPU shaders (~10 GB/s), spike CPU load to ~90%, and still force data through System RAM four times.</p>
+        </div>
+        <div class="info-card dark">
+          <h3>Q3: Why split assets into 64 KB blocks?</h3>
+          <p>Standard .zip streams depend on earlier bytes, forcing serial decoding. Splitting into 64 KB independent blocks lets thousands of GPU cores decode in parallel.</p>
+        </div>
+        <div class="info-card dark">
+          <h3>Q4: What hardware is needed, and when is gain smaller?</h3>
+          <p>DirectStorage needs an NVMe SSD, a DirectX 12 GPU, and 64 KB GDeflate assets. Files under 4 MB see smaller gains because ~0.5 ms queue setup outweighs decode time.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: BENCHMARKS & VIVA NOTES -->
+  <section id="tab-bench" class="tab-view">
+    <div class="panel-card" style="margin-bottom:16px">
+      <h2>Reference Benchmark Table (16 MB to 1 GB)</h2>
+      <p class="desc">Standard settings matching <code>src/simulation.py</code>, PPT slides, and the Word report: NVMe Gen4 (7.0 GB/s), PCIe 4.0 (32.0 GB/s), 3.3x compression, CPU 420 / 1600 MB/s, GPU 10.0 GB/s.</p>
+      <div class="table-wrap" style="margin-bottom:0">
+        <table>
+          <thead>
+            <tr>
+              <th>Asset Size</th><th>Trad 1-Core</th><th>Trad 4-Core</th><th>DirectStorage</th>
+              <th>vs 1-Core</th><th>vs 4-Core</th><th>Mod Throughput</th><th>Host RAM Traffic</th>
+            </tr>
+          </thead>
+          <tbody id="benchTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel-card" style="margin-bottom:16px">
+      <h2>Worked Example: 512 MiB Asset (How the Numbers Work)</h2>
+      <p class="desc">512 MiB equals 536.87 MB (512 x 1024 x 1024 bytes). At 3.3x compression, only 162.69 MB (155.2 MiB) is stored on disk:</p>
+      <pre class="code-box">Traditional (1-Core CPU @ 420 MB/s):
+  1. SSD -> RAM via DMA      = 162.69 MB / 7.0 GB/s   =   23.2 ms
+  2. CPU Decompress          = 536.87 MB / 420 MB/s   = 1278.3 ms  (Main Bottleneck!)
+  3. RAM -> VRAM via PCIe    = 536.87 MB / 32.0 GB/s  =   16.8 ms
+  Total = 1318.3 ms (1.32 seconds, CPU at 100%, 1334.3 MB RAM traffic)
+
+DirectStorage (GPU @ 10 GB/s):
+  1. SSD -> VRAM via DMA     = 162.69 MB / 7.0 GB/s   =   23.2 ms
+  2. GPU Parallel Decompress = 536.87 MB / 10.0 GB/s  =   53.7 ms
+  3. Queue & Sync Overhead                            =    0.5 ms
+  Total = 77.4 ms (17.0x faster, CPU at ~5%, 0.50 MB descriptor traffic only)</pre>
+    </div>
+
+    <div class="card-grid">
+      <div class="info-card">
+        <h3 style="color:var(--accent)">PC DirectStorage Games</h3>
+        <p>Forspoken, Ratchet &amp; Clank: Rift Apart (PC), and Horizon Forbidden West use DirectStorage to cut scene transitions to about 1 to 2 seconds.</p>
+      </div>
+      <div class="info-card">
+        <h3 style="color:var(--modern)">NVIDIA RTX IO &amp; GDeflate</h3>
+        <p>NVIDIA RTX IO runs GDeflate on GPU shaders (10+ GB/s) and dedicated hardware decompression blocks in modern GPUs.</p>
+      </div>
+      <div class="info-card">
+        <h3 style="color:var(--purple)">Loading Large AI Models</h3>
+        <p>A 140 GB model like LLaMA-70B takes ~5.5 minutes at 420 MB/s single-core CPU speed, versus ~14 seconds at 10 GB/s GPU-direct loading.</p>
+      </div>
+      <div class="info-card">
+        <h3 style="color:var(--tradmc)">Sony PS5 Custom I/O</h3>
+        <p>The PlayStation 5 pairs a 5.5 GB/s SSD with a dedicated hardware Kraken decompressor chip for fast level switches.</p>
+      </div>
+    </div>
+  </section>
+</main>
+<footer style="text-align:center;padding:0 20px 24px;font-size:.75rem;color:var(--sub)">
+  COA Mini Project | Python Prototype: <code>src/simulation.py</code> | Hardware Timing Model: NVMe Gen4 (7 GB/s) + PCIe 4.0 (32 GB/s)
+</footer>
+
+<script>
+const PCIE_GBPS = 32.0;
+const META_MS = 0.5;
+let playbackScale = 0.20;
+let animId = null;
+let lastResult = null;
+let activeDescTab = 'trad';
+let lastCanvasW = 0;
+
+function clearPresets() {
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+}
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.getElementById('tab-' + id).classList.add('active');
+  if (id === 'sim') startSimulation();
+}
+
+function fmtMs(ms) {
+  return ms >= 1000 ? (ms / 1000).toFixed(2) + ' s' : ms.toFixed(1) + ' ms';
+}
+
+function calcModel(sizeMB, ratio, nvmeGbps, cpuMbps, gpuGbps) {
+  const raw = sizeMB * 1024 * 1024;
+  const comp = raw / ratio;
+  const t_dma = (comp / (nvmeGbps * 1e9)) * 1000;
+  const t_dec = (raw / (cpuMbps * 1e6)) * 1000;
+  const t_pcie = (raw / (PCIE_GBPS * 1e9)) * 1000;
+  const t_tot = t_dma + t_dec + t_pcie;
+
+  const m_dma = (comp / (nvmeGbps * 1e9)) * 1000;
+  const m_dec = (raw / (gpuGbps * 1e9)) * 1000;
+  const m_tot = m_dma + m_dec + META_MS;
+
+  return {
+    sizeMB, ratio, nvmeGbps, cpuMbps, gpuGbps,
+    trad: { total: t_tot, dma: t_dma, dec: t_dec, pcie: t_pcie, tp: (raw / 1e9) / (t_tot / 1000), dramMB: (2 * comp + 2 * raw) / (1024 * 1024) },
+    mod:  { total: m_tot, dma: m_dma, dec: m_dec, meta: META_MS, tp: (raw / 1e9) / (m_tot / 1000), dramMB: ((raw / 65536) * 64) / (1024 * 1024) },
+    speedup: t_tot / m_tot
+  };
+}
+
+function renderStageBars(id, stages, maxMs, colors) {
+  const el = document.getElementById(id);
+  el.innerHTML = stages.map(([name, ms], i) => `
+    <div class="stage">
+      <div class="sname">${name}</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:0%;background:${colors[i]}" data-pct="${Math.max((ms / maxMs) * 100, 1.5)}"></div>
+      </div>
+      <div class="sval">${fmtMs(ms)}</div>
+    </div>`).join('');
+  requestAnimationFrame(() => el.querySelectorAll('.bar-fill').forEach(b => b.style.width = b.dataset.pct + '%'));
+}
+
+function onSizeInput(val) {
+  clearPresets();
+  const n = +val;
+  document.getElementById('sizeVal').textContent = n >= 1024 ? (n / 1024).toFixed(1) + ' GB (' + n + ' MB)' : n + ' MB';
+  updateMetricsOnly();
+}
+
+function updateMetricsOnly() {
+  const r = calcModel(
+    +document.getElementById('sizeSlider').value,
+    +document.getElementById('compRatio').value,
+    +document.getElementById('nvmeSpeed').value,
+    +document.getElementById('cpuMode').value,
+    +document.getElementById('gpuRate').value
+  );
+  lastResult = r;
+
+  document.getElementById('tradLabel').textContent = r.cpuMbps < 1000 ? 'Traditional Pipeline (1-Core CPU)' : 'Multi-Core CPU Pipeline (4 Cores)';
+  document.getElementById('tradTime').textContent = fmtMs(r.trad.total);
+  document.getElementById('modTime').textContent = fmtMs(r.mod.total);
+  document.getElementById('speedupNum').textContent = r.speedup.toFixed(1) + 'x';
+  document.getElementById('tradTp').textContent = r.trad.tp.toFixed(2) + ' GB/s';
+  document.getElementById('modTp').textContent = r.mod.tp.toFixed(2) + ' GB/s';
+  document.getElementById('dramSaved').textContent = r.trad.dramMB >= 1024 ? (r.trad.dramMB / 1024).toFixed(2) + ' GB' : r.trad.dramMB.toFixed(0) + ' MB';
+  document.getElementById('cpuFreed').textContent = r.cpuMbps < 1000 ? '95%' : '85%';
+
+  renderStageBars('tradBars', [['NVMe -> RAM (DMA)', r.trad.dma], ['CPU Decompress', r.trad.dec], ['RAM -> VRAM (PCIe)', r.trad.pcie]], r.trad.total, ['var(--accent)', 'var(--trad)', 'var(--tradmc)']);
+  renderStageBars('modBars', [['NVMe -> GPU (DMA)', r.mod.dma], ['GPU Parallel Decomp', r.mod.dec], ['DMA Queue / Meta', r.mod.meta]], r.trad.total, ['var(--cyan)', 'var(--modern)', 'var(--purple)']);
+  updateDescriptorInspector();
+  return r;
+}
+
+function applyPreset(size, ratio, nvme, cpu, gpu, btn) {
+  document.getElementById('sizeSlider').value = size;
+  document.getElementById('compRatio').value = ratio;
+  document.getElementById('nvmeSpeed').value = nvme;
+  document.getElementById('cpuMode').value = cpu;
+  document.getElementById('gpuRate').value = gpu;
+  onSizeInput(size);
+  clearPresets();
+  if (btn) btn.classList.add('active');
+  startSimulation();
+}
+
+function toggleSlowMo() {
+  const btn = document.getElementById('slowBtn');
+  const next = { 0.2: 0.5, 0.5: 1.0, 1.0: 0.1, 0.1: 0.2 };
+  playbackScale = next[Number(playbackScale.toFixed(2))] || 0.20;
+  btn.textContent = 'Speed: ' + playbackScale.toFixed(2).replace(/00$/, '0') + 'x';
+  startSimulation();
+}
+
+// Canvas drawing helpers
+function roundRect(c, x, y, w, h, rad) {
+  c.beginPath();
+  c.moveTo(x + rad, y);
+  c.arcTo(x + w, y, x + w, y + h, rad);
+  c.arcTo(x + w, y + h, x, y + h, rad);
+  c.arcTo(x, y + h, x, y, rad);
+  c.arcTo(x, y, x + w, y, rad);
+  c.closePath();
+}
+
+function toggleTheme() {
+  const dark = document.body.classList.toggle('dark');
+  document.getElementById('themeBtn').textContent = dark ? 'Light Mode' : 'Dark Mode';
+  try { localStorage.setItem('dmaTheme', dark ? 'dark' : 'light'); } catch (_) {}
+  if (document.getElementById('tab-sim').classList.contains('active')) startSimulation();
+}
+
+(function initSavedTheme() {
+  try {
+    if (localStorage.getItem('dmaTheme') === 'dark') {
+      document.body.classList.add('dark');
+      document.getElementById('themeBtn').textContent = 'Light Mode';
+    }
+  } catch (_) {}
+})();
+
+function drawBox(ctx, x, y, w, h, title, sub, stroke, fill, glow) {
+  const dark = document.body.classList.contains('dark');
+  ctx.save();
+  if (glow) { ctx.shadowColor = stroke; ctx.shadowBlur = 10; }
+  ctx.fillStyle = fill;
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 1.6;
+  roundRect(ctx, x, y, w, h, 8);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = dark ? '#F1F5F9' : '#0F172A';
+  ctx.font = '700 11.5px Segoe UI, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(title, x + w / 2, y + 20);
+  ctx.fillStyle = dark ? '#94A3B8' : '#475569';
+  ctx.font = '600 10px Segoe UI, sans-serif';
+  ctx.fillText(sub, x + w / 2, y + 36);
+}
+
+function drawArrow(ctx, x1, y1, x2, y2, color) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - 6, y2 - 4);
+  ctx.lineTo(x2 - 6, y2 + 4);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function startSimulation() {
+  const r = updateMetricsOnly();
+  if (animId) cancelAnimationFrame(animId);
+
+  const canvas = document.getElementById('pipeCanvas');
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width < 10) return;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  const W = rect.width, H = rect.height;
+  lastCanvasW = W;
+
+  const visualTradSec = Math.min(Math.max((r.trad.total / 1000) / playbackScale, 3.0), 9.0);
+  const visualModSec = visualTradSec * (r.mod.total / r.trad.total);
+  const tDmaFrac = r.trad.dma / r.trad.total;
+  const tDecFrac = r.trad.dec / r.trad.total;
+  const mDmaFrac = r.mod.dma / r.mod.total;
+  const cpuSpikeText = r.cpuMbps < 1000 ? '100%' : '90% (4 Cores)';
+  const compMbVal = r.sizeMB / r.ratio;
+  const compMbLabel = (compMbVal < 10 ? compMbVal.toFixed(1) : compMbVal.toFixed(0)) + ' MB Comp';
+  const startTs = performance.now();
+
+  function frame(now) {
+    const dark = document.body.classList.contains('dark');
+    const elapsed = (now - startTs) / 1000;
+    const pTrad = Math.min(elapsed / visualTradSec, 1);
+    const pMod = Math.min(elapsed / visualModSec, 1);
+
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = dark ? '#0B0F17' : '#FFFFFF';
+    ctx.fillRect(0, 0, W, H);
+
+    const padX = 18, colW = (W - padX * 2 - 24) / 4, boxH = 48, row1Y = 34, row2Y = 198;
+    const xs = [0, 1, 2, 3].map(i => padX + i * (colW + 8));
+
+    ctx.textAlign = 'left';
+    ctx.font = '700 11.5px Segoe UI, sans-serif';
+    ctx.fillStyle = dark ? '#EF4444' : '#DC2626';
+    ctx.fillText('TRADITIONAL PIPELINE (SSD -> RAM -> CPU -> PCIe -> GPU VRAM)', padX, 20);
+
+    const tradBusyDma = pTrad > 0 && pTrad < tDmaFrac;
+    const tradBusyCpu = pTrad >= tDmaFrac && pTrad < (tDmaFrac + tDecFrac);
+    const tradDone = pTrad >= 1;
+
+    drawBox(ctx, xs[0], row1Y, colW - 14, boxH, 'NVMe SSD', compMbLabel, '#2563EB', dark ? '#131D30' : '#EFF6FF', tradBusyDma);
+    drawBox(ctx, xs[1], row1Y, colW - 14, boxH, 'System RAM', tradBusyCpu ? '4 RAM Passes' : 'Staging Buffer', '#7C3AED', dark ? '#1E1630' : '#F5F3FF', tradBusyCpu || tradBusyDma);
+    drawBox(ctx, xs[2], row1Y, colW - 14, boxH, 'CPU Decompress', tradBusyCpu ? 'SPIKE ' + cpuSpikeText : (tradDone ? 'Complete' : 'Waiting'), '#DC2626', tradBusyCpu ? (dark ? '#381216' : '#FEE2E2') : (dark ? '#1F1318' : '#FEF2F2'), tradBusyCpu);
+    drawBox(ctx, xs[3], row1Y, colW - 14, boxH, 'GPU VRAM', Math.round(pTrad * 100) + '% Loaded', '#059669', tradDone ? (dark ? '#0F2B1E' : '#D1FAE5') : (dark ? '#131924' : '#ECFDF5'), tradDone);
+    for (let i = 0; i < 3; i++) drawArrow(ctx, xs[i] + colW - 14, row1Y + boxH / 2, xs[i + 1] - 2, row1Y + boxH / 2, i === 1 ? '#DC2626' : '#64748B');
+
+    for (let k = 0; k < 10; k++) {
+      const kp = Math.max(0, Math.min(1, pTrad * 1.15 - k * 0.015));
+      if (kp > 0 && kp < 1) {
+        let px;
+        if (kp < tDmaFrac) { px = xs[0] + colW - 14 + (kp / tDmaFrac) * 22; ctx.fillStyle = '#2563EB'; }
+        else if (kp < tDmaFrac + tDecFrac) { px = xs[1] + colW * 0.5 + ((kp - tDmaFrac) / tDecFrac) * (colW + 8); ctx.fillStyle = '#DC2626'; }
+        else { px = xs[2] + colW - 14 + ((kp - tDmaFrac - tDecFrac) / (1 - tDmaFrac - tDecFrac)) * 24; ctx.fillStyle = '#D97706'; }
+        ctx.fillRect(px, row1Y + 12 + (k % 3) * 9, 8, 5);
+      }
+    }
+
+    const barY1 = row1Y + boxH + 10;
+    ctx.fillStyle = dark ? '#18202E' : '#E2E8F0'; roundRect(ctx, padX, barY1, W - padX * 2, 10, 5); ctx.fill();
+    if (pTrad > 0) {
+      ctx.fillStyle = tradDone ? '#059669' : '#DC2626';
+      roundRect(ctx, padX, barY1, Math.max(6, (W - padX * 2) * pTrad), 10, 5); ctx.fill();
+    }
+    ctx.fillStyle = dark ? '#94A3B8' : '#475569'; ctx.font = '600 10.5px Segoe UI, sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(tradBusyCpu ? 'CPU SPIKE (' + cpuSpikeText + ') - Game Thread Stalled (18 FPS)' : (tradDone ? 'Traditional Complete' : 'DMA / PCIe Transferring'), padX, barY1 + 24);
+
+    ctx.strokeStyle = dark ? '#263042' : '#E2E8F0';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(padX, 134); ctx.lineTo(W - padX, 134); ctx.stroke();
+
+    ctx.fillStyle = dark ? '#10B981' : '#059669';
+    ctx.font = '700 11.5px Segoe UI, sans-serif';
+    ctx.fillText('MODERN DIRECTSTORAGE PIPELINE (SSD -> Direct DMA -> GPU Parallel Shaders -> VRAM)', padX, 154);
+
+    const modBusyDma = pMod > 0 && pMod < mDmaFrac;
+    const modBusyGpu = pMod >= mDmaFrac && pMod < 1;
+    const modDone = pMod >= 1;
+
+    drawBox(ctx, xs[0], row2Y, colW - 14, boxH, 'NVMe SSD', 'Queue Depth: 128', '#0891B2', dark ? '#10242E' : '#ECFEFF', modBusyDma);
+    drawBox(ctx, xs[1], row2Y, colW - 14, boxH, 'System RAM', 'SKIPPED (0 MB)', '#64748B', dark ? '#111620' : '#F1F5F9', false);
+    ctx.save();
+    ctx.strokeStyle = '#0891B2'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(xs[0] + colW - 14, row2Y + 10);
+    ctx.quadraticCurveTo(xs[1] + colW / 2 - 7, row2Y - 22, xs[2] - 2, row2Y + 10); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = '#0891B2'; ctx.font = '700 9.5px Segoe UI, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Direct DMA (Skips RAM & CPU)', xs[1] + colW / 2 - 7, row2Y - 12);
+
+    drawBox(ctx, xs[2], row2Y, colW - 14, boxH, 'GPU Shaders', modBusyGpu ? 'Parallel ' + r.gpuGbps.toFixed(0) + ' GB/s' : (modDone ? 'Done!' : 'Idle'), '#059669', dark ? '#0F2B1E' : '#ECFDF5', modBusyGpu);
+    drawBox(ctx, xs[3], row2Y, colW - 14, boxH, 'GPU VRAM', Math.round(pMod * 100) + '% Ready', '#059669', modDone ? (dark ? '#0F2B1E' : '#D1FAE5') : (dark ? '#131924' : '#ECFDF5'), modDone);
+    drawArrow(ctx, xs[2] + colW - 14, row2Y + boxH / 2, xs[3] - 2, row2Y + boxH / 2, '#059669');
+
+    if (pMod > 0 && pMod < 1) {
+      for (let lane = 0; lane < 6; lane++) {
+        const lp = pMod * 1.3 - lane * 0.04;
+        if (lp > 0 && lp < 1) {
+          const px = xs[0] + colW - 14 + lp * (xs[3] - (xs[0] + colW - 14));
+          const py = lp < 0.55 ? (row2Y + 8 - Math.sin(lp * Math.PI) * 16) : (row2Y + 9 + lane * 5.5);
+          ctx.fillStyle = lp < 0.55 ? '#0891B2' : '#059669';
+          ctx.fillRect(px, py, 9, 4);
+        }
+      }
+    }
+
+    const barY2 = row2Y + boxH + 10;
+    ctx.fillStyle = dark ? '#18202E' : '#E2E8F0'; roundRect(ctx, padX, barY2, W - padX * 2, 10, 5); ctx.fill();
+    if (pMod > 0) {
+      ctx.fillStyle = '#059669';
+      roundRect(ctx, padX, barY2, Math.max(6, (W - padX * 2) * pMod), 10, 5); ctx.fill();
+    }
+    ctx.fillStyle = modDone ? '#059669' : '#0891B2'; ctx.font = '700 10.5px Segoe UI, sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(modDone ? 'DirectStorage Complete! CPU stayed at 5% (120 FPS)' : 'GPU Parallel Decompression Active (CPU Free at 5%)', padX, barY2 + 24);
+
+    document.getElementById('telTradMs').textContent = fmtMs(pTrad * r.trad.total);
+    document.getElementById('telModMs').textContent = fmtMs(pMod * r.mod.total);
+    document.getElementById('telTradFps').textContent = tradBusyCpu ? (r.cpuMbps < 1000 ? '18 FPS (STUTTER)' : '35 FPS (STUTTER)') : '120 FPS';
+    document.getElementById('telModFps').textContent = '120 FPS';
+
+    if (pTrad < 1 || pMod < 1) animId = requestAnimationFrame(frame);
+  }
+  animId = requestAnimationFrame(frame);
+}
+
+function crc32Hex(bytes) {
+  let crc = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) {
+    crc ^= bytes[i];
+    for (let j = 0; j < 8; j++) crc = (crc >>> 1) ^ (crc & 1 ? 0xEDB88320 : 0);
+  }
+  return ((crc ^ 0xFFFFFFFF) >>> 0).toString(16).padStart(8, '0');
+}
+
+async function digestLabelAndHex(bytes) {
+  if (window.crypto && window.crypto.subtle) {
+    const buf = await crypto.subtle.digest('SHA-256', bytes);
+    return { algo: 'SHA-256', value: Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('') };
+  }
+  return { algo: 'CRC32 (file://)', value: crc32Hex(bytes) };
+}
+
+async function runBrowserByteTest() {
+  const btn = document.getElementById('byteTestBtn'), status = document.getElementById('byteTestStatus'), out = document.getElementById('byteTestOut');
+  btn.disabled = true; status.textContent = 'Generating 8 MB payload...';
+  try {
+    const SIZE = 8 * 1024 * 1024, raw = new Uint8Array(SIZE), structLen = Math.floor(SIZE * 0.65);
+    for (let i = 0; i < structLen; i++) raw[i] = ((i * 7) + ((i >> 4) * 13)) & 255;
+    for (let i = structLen; i < SIZE; i++) raw[i] = (i * 1103515245 + 12345) >>> 24;
+
+    const origHash = await digestLabelAndHex(raw);
+    if (typeof CompressionStream === 'undefined' || typeof DecompressionStream === 'undefined') {
+      out.textContent = `CompressionStream API unavailable in this browser.\nOriginal ${origHash.algo}: ${origHash.value}`;
+      status.textContent = 'Unavailable';
+      return;
+    }
+
+    status.textContent = 'Compressing 8 MB...';
+    const tc0 = performance.now();
+    const cs = new CompressionStream('deflate'), cw = cs.writable.getWriter();
+    cw.write(raw); cw.close();
+    const compBuf = new Uint8Array(await new Response(cs.readable).arrayBuffer()), tc1 = performance.now();
+
+    status.textContent = 'Decompressing and checking bytes...';
+    const td0 = performance.now();
+    const ds = new DecompressionStream('deflate'), dw = ds.writable.getWriter();
+    dw.write(compBuf); dw.close();
+    const decompBuf = new Uint8Array(await new Response(ds.readable).arrayBuffer()), td1 = performance.now();
+
+    const finalHash = await digestLabelAndHex(decompBuf);
+    const exactMatch = raw.length === decompBuf.length && raw.every((v, i) => v === decompBuf[i]) && origHash.value === finalHash.value;
+    const decMs = td1 - td0;
+    const gpuEstMs = ((raw.length / 1e9) / 10.0) * 1000;
+
+    out.textContent =
+`Payload Size        : 8.00 MB (${raw.length.toLocaleString()} bytes)
+Compressed Payload  : ${(compBuf.length / 1024 / 1024).toFixed(2)} MB (${(raw.length / compBuf.length).toFixed(2)}x)
+Compress Time       : ${(tc1 - tc0).toFixed(1)} ms
+CPU Decompress Time : ${decMs.toFixed(1)} ms (${((raw.length / 1e6) / (decMs / 1000)).toFixed(1)} MB/s)
+DirectStorage (10G) : ~${gpuEstMs.toFixed(2)} ms decode (${(decMs / gpuEstMs).toFixed(1)}x faster than this browser thread)
+Original ${origHash.algo.padEnd(16)}: ${origHash.value}
+VRAM     ${finalHash.algo.padEnd(16)}: ${finalHash.value}
+Byte-Exact Match    : ${exactMatch ? 'VERIFIED (100% MATCH)' : 'MISMATCH'}`;
+    status.textContent = 'Verified';
+  } catch (err) {
+    out.textContent = 'Error: ' + err.message; status.textContent = 'Error';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function showDescTab(tab, btn) {
+  activeDescTab = tab;
+  document.querySelectorAll('.sub-tab').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  updateDescriptorInspector();
+}
+
+function updateDescriptorInspector() {
+  const r = lastResult || calcModel(512, 3.3, 7.0, 420, 10.0);
+  const compMB = (r.sizeMB / r.ratio).toFixed(1), blocks = Math.round((r.sizeMB * 1024) / 64);
+  document.getElementById('descInspector').textContent = activeDescTab === 'trad' ?
+`// TRADITIONAL DMA + CPU DECOMPRESSION
+NVMe_Queue_Depth      : 2 (Synchronous File I/O)
+DMA_Descriptor[0].SRC : NVMe0:LBA 0x00004000 (${compMB} MB compressed)
+DMA_Descriptor[0].DST : System_DRAM 0x10000000
+Bus_Path_1            : NVMe -> PCIe -> DRAM  [${fmtMs(r.trad.dma)}]
+CPU_Decompress_Loop   : ${blocks} x 64KB blocks [${fmtMs(r.trad.dec)}]
+DMA_Descriptor[1].SRC : System_DRAM 0x20000000 (${r.sizeMB} MB raw)
+DMA_Descriptor[1].DST : GPU_VRAM_BAR1 0x80000000
+Bus_Path_2            : DRAM -> PCIe -> VRAM  [${fmtMs(r.trad.pcie)}]
+Host_RAM_Traffic      : ${r.trad.dramMB.toFixed(1)} MB (4 memory passes)` :
+`// DIRECTSTORAGE GPU-DIRECT DMA
+NVMe_Queue_Depth      : 128 (Async Submission Ring)
+DMA_Descriptor[0].SRC : NVMe0:LBA 0x00004000 (${compMB} MB GDeflate)
+DMA_Descriptor[0].DST : GPU_VRAM_BAR1 0x80000000 (Direct to GPU)
+Bus_Path              : NVMe -> PCIe Switch -> VRAM [${fmtMs(r.mod.dma)}]
+Host_RAM_Staging      : 0.0 MB (${r.mod.dramMB.toFixed(3)} MB ring metadata only)
+GPU_Compute_Dispatch  : ${blocks} parallel blocks -> [${fmtMs(r.mod.dec)}]
+CPU_Load              : 5% (Queue Submit Only)
+Speedup Achieved      : ${r.speedup.toFixed(2)}x | ${r.trad.dramMB.toFixed(0)} MB RAM saved`;
+}
+
+document.getElementById('benchTable').innerHTML = [16, 32, 64, 128, 256, 512, 1024].map(mb => {
+  const r1 = calcModel(mb, 3.3, 7.0, 420, 10.0), r4 = calcModel(mb, 3.3, 7.0, 1600, 10.0);
+  const label = mb < 1024 ? mb + ' MB' : '1024 MB (1 GB)';
+  const dramStr = r1.trad.dramMB >= 1024 ? (r1.trad.dramMB / 1024).toFixed(2) + ' GB' : r1.trad.dramMB.toFixed(0) + ' MB';
+  return `<tr>
+    <td><strong>${label}</strong></td>
+    <td style="color:var(--trad)">${r1.trad.total.toFixed(1)} ms</td>
+    <td style="color:var(--tradmc)">${r4.trad.total.toFixed(1)} ms</td>
+    <td style="color:var(--modern);font-weight:700">${r1.mod.total.toFixed(1)} ms</td>
+    <td><span class="chip fast">${r1.speedup.toFixed(1)}x</span></td>
+    <td><span class="chip warn">${r4.speedup.toFixed(1)}x</span></td>
+    <td style="color:var(--modern)">${r1.mod.tp.toFixed(2)} GB/s</td>
+    <td><span class="chip slow">${dramStr}</span> -> <span class="chip fast">${r1.mod.dramMB.toFixed(2)} MB</span></td>
+  </tr>`;
+}).join('');
+
+window.addEventListener('load', startSimulation);
+window.addEventListener('resize', () => {
+  if (!document.getElementById('tab-sim').classList.contains('active')) return;
+  const w = document.getElementById('pipeCanvas').getBoundingClientRect().width;
+  if (Math.abs(w - lastCanvasW) > 2) startSimulation();
+});
+</script>
+</body>
+</html>
